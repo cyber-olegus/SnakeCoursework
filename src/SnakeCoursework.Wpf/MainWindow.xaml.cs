@@ -18,12 +18,18 @@ public partial class MainWindow : Window
         ShowState(_game.Snapshot);
     }
 
-    private void OnStartClick(object sender, RoutedEventArgs e) => _game.StartNewGame();
+    private void OnStartClick(object sender, RoutedEventArgs e) => StartSelectedMode();
     private void OnPauseClick(object sender, RoutedEventArgs e) => _game.TogglePause();
     private void OnTick(object? sender, EventArgs e) => _game.Advance();
 
+    private void StartSelectedMode() =>
+        _game.StartNewGame(ModePicker.SelectedValue is GameMode mode ? mode : GameMode.Classic);
+
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
+        // Стрелки остаются доступными списку, когда игрок выбирает режим с клавиатуры.
+        if (ModePicker.IsKeyboardFocusWithin || ModePicker.IsDropDownOpen) return;
+
         Direction? direction = e.Key switch
         {
             Key.Up => Direction.Up,
@@ -42,7 +48,7 @@ public partial class MainWindow : Window
             e.Handled = true;
             if (e.IsRepeat) return;
             if (_game.Snapshot.Phase is GamePhase.Running or GamePhase.Paused) _game.TogglePause();
-            else _game.StartNewGame();
+            else StartSelectedMode();
         }
     }
 
@@ -50,9 +56,16 @@ public partial class MainWindow : Window
     {
         Field.SetSnapshot(state);
         LengthValue.Text = state.Length.ToString();
+        SpeedValue.Text = $"{1 / state.StepInterval.TotalSeconds:0.0} кл./с";
+        IntervalValue.Text = $"{state.StepInterval.TotalMilliseconds:0} мс на шаг";
         FieldLabel.Text = $"Поле {state.Columns} × {state.Rows}";
         bool running = state.Phase == GamePhase.Running;
         bool paused = state.Phase == GamePhase.Paused;
+        ModePicker.IsEnabled = !running;
+        ModeHint.Text = running ? "Для смены режима поставь игру на паузу." : "Выбор применяется при новом старте.";
+        ModeLabel.Text = state.Phase == GamePhase.Ready ? "Выбери режим справа"
+            : state.Mode == GameMode.Obstacle ? $"Усложнённый · преград: {state.Obstacles.Count}"
+            : "Классический · без преград";
         StartButton.Content = state.Phase == GamePhase.Ready ? "Начать игру" : "Новая игра";
         PauseButton.Content = paused ? "Продолжить" : "Пауза";
         PauseButton.IsEnabled = running || paused;
@@ -61,8 +74,7 @@ public partial class MainWindow : Window
         {
             GamePhase.Ready => ("Готов к старту?", "Нажми «Начать игру» или пробел."),
             GamePhase.Paused => ("Пауза", "Нажми «Продолжить» или пробел."),
-            GamePhase.Lost => ("Игра окончена", state.EndReason == GameEndReason.Wall
-                ? "Змейка столкнулась с границей поля." : "Змейка столкнулась со своим телом."),
+            GamePhase.Lost => ("Игра окончена", LossMessage(state.EndReason)),
             GamePhase.Won => ("Поле заполнено!", $"Итоговая длина — {state.Length} клеток."),
             _ => ("Игра идёт", "")
         };
@@ -74,6 +86,14 @@ public partial class MainWindow : Window
         if (running && !_timer.IsEnabled) _timer.Start();
         else if (!running) _timer.Stop();
     }
+
+    private static string LossMessage(GameEndReason? reason) => reason switch
+    {
+        GameEndReason.Wall => "Змейка столкнулась с границей поля.",
+        GameEndReason.Self => "Змейка столкнулась со своим телом.",
+        GameEndReason.Obstacle => "Змейка столкнулась с препятствием.",
+        _ => "Раунд завершён."
+    };
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {
