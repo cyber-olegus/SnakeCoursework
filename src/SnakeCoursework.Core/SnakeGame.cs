@@ -1,3 +1,6 @@
+using System.Collections.Frozen;
+using SnakeCoursework.Core.Rules;
+
 namespace SnakeCoursework.Core;
 
 /// <summary>Правила игры. Один вызов Advance соответствует одному шагу по полю.</summary>
@@ -5,12 +8,16 @@ public sealed class SnakeGame
 {
     public const int DefaultBoardSize = 20;
 
-    private static readonly TimeSpan ClassicStepInterval = TimeSpan.FromMilliseconds(185);
+    private static readonly GameRules Classic = new ClassicRules();
+    private static readonly GameRules WithObstacles = new ObstacleRules();
+
     private readonly int _columns;
     private readonly int _rows;
     private readonly Random _random;
     private SnakeBody _snake;
     private Cell? _food;
+    private GameRules _rules = Classic;
+    private FrozenSet<Cell> _obstacles = FrozenSet<Cell>.Empty;
     private Direction _heading = Direction.Right;
     private Direction? _queuedTurn;
 
@@ -30,11 +37,20 @@ public sealed class SnakeGame
     public GameSnapshot Snapshot { get; private set; }
     public event Action<GameSnapshot>? StateChanged;
 
-    public void StartNewGame()
+    public void StartNewGame() => StartNewGame(_rules.Mode);
+
+    public void StartNewGame(GameMode mode)
     {
+        _rules = mode switch
+        {
+            GameMode.Classic => Classic,
+            GameMode.Obstacle => WithObstacles,
+            _ => throw new ArgumentOutOfRangeException(nameof(mode))
+        };
         _snake = CreateSnake();
         _heading = Direction.Right;
         _queuedTurn = null;
+        _obstacles = _rules.CreateObstacles(_columns, _rows, _snake.CopyCells(), _random);
         _food = PlaceFood();
         Publish(GamePhase.Running);
     }
@@ -79,6 +95,12 @@ public sealed class SnakeGame
             return;
         }
 
+        if (_obstacles.Contains(next))
+        {
+            Publish(GamePhase.Lost, GameEndReason.Obstacle);
+            return;
+        }
+
         bool grows = next == _food;
         if (_snake.HitsBody(next, grows))
         {
@@ -103,14 +125,15 @@ public sealed class SnakeGame
         for (int column = 0; column < _columns; column++)
         {
             var cell = new Cell(column, row);
-            if (!_snake.Contains(cell)) free.Add(cell);
+            if (!_snake.Contains(cell) && !_obstacles.Contains(cell)) free.Add(cell);
         }
 
         return free.Count == 0 ? null : free[_random.Next(free.Count)];
     }
 
     private GameSnapshot Capture(GamePhase phase, GameEndReason? reason = null) =>
-        new(_columns, _rows, _snake.CopyCells(), _food, phase, reason, ClassicStepInterval);
+        new(_columns, _rows, _snake.CopyCells(), _food, phase, reason,
+            _rules.IntervalForLength(_snake.Length), _rules.Mode, _obstacles);
 
     private void Publish(GamePhase phase, GameEndReason? reason = null)
     {

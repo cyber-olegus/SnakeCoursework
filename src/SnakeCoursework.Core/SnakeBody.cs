@@ -2,14 +2,20 @@ namespace SnakeCoursework.Core;
 
 internal sealed class SnakeBody
 {
+    public const int StartingLength = 3;
+
     // Тело принадлежит модели. Внешний код получает только копию для отрисовки.
     private readonly List<Cell> _cells;
 
-    public SnakeBody(Cell head) => _cells = [
-        head, head with { Column = head.Column - 1 }, head with { Column = head.Column - 2 }
-    ];
+    public SnakeBody(Cell head)
+    {
+        _cells = new List<Cell>(StartingLength);
+        for (int i = 0; i < StartingLength; i++)
+            _cells.Add(head with { Column = head.Column - i });
+    }
 
     public Cell Head => _cells[0];
+    public int Length => _cells.Count;
     public bool Contains(Cell cell) => _cells.Contains(cell);
     public IReadOnlyList<Cell> CopyCells() => Array.AsReadOnly(_cells.ToArray());
 
