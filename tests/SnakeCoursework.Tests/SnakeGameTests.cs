@@ -164,6 +164,7 @@ public sealed class SnakeGameTests
             Assert.That(game.Snapshot.EndReason, Is.EqualTo(GameEndReason.BoardFilled));
             Assert.That(game.Snapshot.Length, Is.EqualTo(25));
             Assert.That(game.Snapshot.Food, Is.Null);
+            Assert.That(game.Snapshot.StepInterval.TotalMilliseconds, Is.EqualTo(65));
         });
     }
 
