@@ -11,7 +11,9 @@ public sealed class BoardView : FrameworkElement
     private static readonly Brush HeadBrush = MakeBrush(0x8B, 0xF5, 0xB7);
     private static readonly Brush FoodBrush = MakeBrush(0xFF, 0x88, 0x76);
     private static readonly Brush FoodGlowBrush = MakeBrush(0x40, 0x29, 0x32);
+    private static readonly Brush ObstacleBrush = MakeBrush(0x33, 0x4C, 0x60);
     private static readonly Pen GridPen = MakePen(0x1C, 0x2A, 0x36);
+    private static readonly Pen ObstacleMark = MakePen(0x8B, 0xA6, 0xB8, 1.5);
     private GameSnapshot? _snapshot;
 
     public void SetSnapshot(GameSnapshot snapshot)
@@ -47,6 +49,17 @@ public sealed class BoardView : FrameworkElement
             drawing.DrawLine(GridPen, new Point(area.Left, y), new Point(area.Right, y));
         }
 
+        double gap = cell * .085;
+        foreach (Cell obstacle in state.Obstacles)
+        {
+            Rect rectangle = InsetCell(area, cell, obstacle, gap);
+            drawing.DrawRoundedRectangle(ObstacleBrush, null, rectangle, cell * .14, cell * .14);
+            Point center = Center(area, cell, obstacle);
+            double mark = cell * .18;
+            drawing.DrawLine(ObstacleMark, center + new Vector(-mark, -mark), center + new Vector(mark, mark));
+            drawing.DrawLine(ObstacleMark, center + new Vector(mark, -mark), center + new Vector(-mark, mark));
+        }
+
         if (state.Food is Cell food)
         {
             Point center = Center(area, cell, food);
@@ -54,15 +67,9 @@ public sealed class BoardView : FrameworkElement
             drawing.DrawEllipse(FoodBrush, null, center, cell * .29, cell * .29);
         }
 
-        double gap = cell * .085;
         for (int i = state.Body.Count - 1; i >= 0; i--)
         {
-            Cell segment = state.Body[i];
-            var rectangle = new Rect(
-                area.X + segment.Column * cell + gap,
-                area.Y + segment.Row * cell + gap,
-                cell - 2 * gap,
-                cell - 2 * gap);
+            Rect rectangle = InsetCell(area, cell, state.Body[i], gap);
             drawing.DrawRoundedRectangle(i == 0 ? HeadBrush : BodyBrush, null, rectangle, cell * .2, cell * .2);
         }
 
@@ -83,6 +90,10 @@ public sealed class BoardView : FrameworkElement
     private static Point Center(Rect area, double cell, Cell point) =>
         new(area.X + (point.Column + .5) * cell, area.Y + (point.Row + .5) * cell);
 
+    private static Rect InsetCell(Rect area, double cell, Cell point, double inset) =>
+        new(area.X + point.Column * cell + inset, area.Y + point.Row * cell + inset,
+            cell - 2 * inset, cell - 2 * inset);
+
     private static Brush MakeBrush(byte r, byte g, byte b)
     {
         var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
@@ -90,9 +101,9 @@ public sealed class BoardView : FrameworkElement
         return brush;
     }
 
-    private static Pen MakePen(byte r, byte g, byte b)
+    private static Pen MakePen(byte r, byte g, byte b, double thickness = 1)
     {
-        var pen = new Pen(MakeBrush(r, g, b), 1);
+        var pen = new Pen(MakeBrush(r, g, b), thickness);
         pen.Freeze();
         return pen;
     }
