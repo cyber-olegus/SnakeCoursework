@@ -1,0 +1,33 @@
+<UserControl x:Class="SnakeCoursework.Wpf.RecordPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border BorderBrush="#273A48" BorderThickness="1" CornerRadius="10" Background="#0C1720" Padding="11,9">
+        <StackPanel>
+            <Grid>
+                <TextBlock Text="РЕКОРДЫ" Foreground="#A5B8C6" FontSize="12" FontWeight="SemiBold" />
+                <TextBlock Text="длина" Foreground="#A5B8C6" FontSize="12" HorizontalAlignment="Right" />
+            </Grid>
+            <Grid Margin="0,5,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Классический" Margin="0,1,7,0" FontSize="13" Foreground="#EAF3F8" />
+                <TextBlock Grid.Row="1" Text="Усложнённый" Margin="0,3,7,0" FontSize="13" Foreground="#EAF3F8" />
+                <TextBlock x:Name="ClassicValue" Grid.Column="1" Text="—" FontWeight="SemiBold"
+                           FontSize="14" Foreground="#8BF5B7" TextAlignment="Right" />
+                <TextBlock x:Name="ObstacleValue" Grid.Row="1" Grid.Column="1" Text="—" FontWeight="SemiBold"
+                           FontSize="14" Foreground="#8BF5B7" TextAlignment="Right" />
+            </Grid>
+            <TextBlock x:Name="StorageMessage" FontSize="12" Foreground="#F5C78B" TextWrapping="Wrap"
+                       Margin="0,7,0,0" Visibility="Collapsed" />
+            <Button x:Name="RetryButton" Content="Повторить" Padding="10,4" Margin="0,6,0,0"
+                    HorizontalAlignment="Left" Visibility="Collapsed" Click="RetryClick"
+                    AutomationProperties.Name="Повторить загрузку и сохранение рекордов" />
+        </StackPanel>
+    </Border>
+</UserControl>
