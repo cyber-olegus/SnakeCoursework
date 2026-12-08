@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using SnakeCoursework.Core;
+using SnakeCoursework.Core.Persistence;
 
 namespace SnakeCoursework.Wpf;
 
@@ -9,12 +10,14 @@ public partial class MainWindow : Window
 {
     private readonly SnakeGame _game = new();
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Input);
+    private readonly RecordBook _recordBook = new(new JsonRecordStore(JsonRecordStore.DefaultPath));
 
     public MainWindow()
     {
         InitializeComponent();
         _game.StateChanged += ShowState;
         _timer.Tick += OnTick;
+        RecordsView.RetryRequested += OnRetryRecords;
         ShowState(_game.Snapshot);
     }
 
@@ -29,6 +32,7 @@ public partial class MainWindow : Window
     {
         // Стрелки остаются доступными списку, когда игрок выбирает режим с клавиатуры.
         if (ModePicker.IsKeyboardFocusWithin || ModePicker.IsDropDownOpen) return;
+        if (e.Key == Key.Space && RecordsView.IsKeyboardFocusWithin) return;
 
         Direction? direction = e.Key switch
         {
@@ -54,6 +58,10 @@ public partial class MainWindow : Window
 
     private void ShowState(GameSnapshot state)
     {
+        if (state.Phase is GamePhase.Running or GamePhase.Won)
+            _recordBook.RegisterLength(state.Mode, state.Length);
+        ShowRecords();
+
         Field.SetSnapshot(state);
         LengthValue.Text = state.Length.ToString();
         SpeedValue.Text = $"{1 / state.StepInterval.TotalSeconds:0.0} кл./с";
@@ -87,6 +95,14 @@ public partial class MainWindow : Window
         else if (!running) _timer.Stop();
     }
 
+    private void OnRetryRecords(object? sender, EventArgs e)
+    {
+        _recordBook.RetryStorage();
+        ShowRecords();
+    }
+
+    private void ShowRecords() => RecordsView.ShowRecords(_recordBook.Records, _recordBook.Status);
+
     private static string LossMessage(GameEndReason? reason) => reason switch
     {
         GameEndReason.Wall => "Змейка столкнулась с границей поля.",
@@ -100,5 +116,6 @@ public partial class MainWindow : Window
         _timer.Stop();
         _timer.Tick -= OnTick;
         _game.StateChanged -= ShowState;
+        RecordsView.RetryRequested -= OnRetryRecords;
     }
 }
