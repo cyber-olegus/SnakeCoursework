@@ -58,8 +58,7 @@ public partial class MainWindow : Window
 
     private void ShowState(GameSnapshot state)
     {
-        if (state.Phase is GamePhase.Running or GamePhase.Won)
-            _recordBook.RegisterLength(state.Mode, state.Length);
+        _recordBook.ObserveRound(state);
         ShowRecords();
 
         Field.SetSnapshot(state);

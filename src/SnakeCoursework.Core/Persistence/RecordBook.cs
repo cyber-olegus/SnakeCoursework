@@ -19,6 +19,15 @@ public sealed class RecordBook
     public GameRecords Records { get; private set; } = GameRecords.Empty;
     public RecordStorageStatus Status { get; private set; }
 
+    public void ObserveRound(GameSnapshot state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        // Предпросмотр ещё не партия; последний ход победы тоже может дать новый рекорд.
+        if (state.Phase is GamePhase.Running or GamePhase.Won)
+            RegisterLength(state.Mode, state.Length);
+    }
+
     public void RegisterLength(GameMode mode, int length)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(length);
